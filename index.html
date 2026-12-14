@@ -55,9 +55,23 @@ button,a.b{flex:1;border:0;border-radius:16px;padding:15px 10px;font-size:17px;f
     return;
   }
   var found=[];
+  var pm=q.get('pm')==='1';
   function goBack(list){
     var u=back+(list&&list.length?'?isbn='+list.join(',')+'&mode='+(multi?'n':'1'):'');
-    stop();location.replace(u);
+    stop();
+    // Site bu sekmeyi açtıysa ISBN'leri ona gönder ve sekmeyi kapat (site yeniden yüklenmez)
+    var op=null;try{op=pm&&window.opener&&!window.opener.closed?window.opener:null}catch(e){}
+    if(op){
+      try{if(list&&list.length)op.postMessage({t:'kitap-isbn',isbn:list,mode:multi?'n':'1'},'*')}catch(e){op=null}
+    }
+    if(op){
+      $('msg').textContent=list&&list.length?'Okundu, siteye dönülüyor...':'Siteye dönülüyor...';
+      setTimeout(function(){window.close();
+        // kapanmadıysa kullanıcıya söyle
+        setTimeout(function(){$('msg').textContent='Okundu. Bu sekmeyi kapatıp Kitaplığım sekmesine dön.'},400)},250);
+      return;
+    }
+    location.replace(u);
   }
   $('cancel').onclick=function(){goBack(multi?found:[])};
   if(multi){$('done').hidden=false;$('top').textContent='Kitapları sırayla okut';$('done').onclick=function(){goBack(found)}}
